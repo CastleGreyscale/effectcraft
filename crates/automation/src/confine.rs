@@ -101,6 +101,11 @@ const READS: &[(&str, &[&str])] = &[
     ("file.setProxy", &["path"]),
     ("anim.applyPreset", &["path"]),
     ("anim.applyRecentPreset", &["path"]),
+    // Text Stagger presets: the preset applied, and the presets folder read for presets by name.
+    ("layer.applyStaggerPreset", &["path"]),
+    ("text.staggerPresets", &["dir"]),
+    ("text.staggerPresetStatus", &["dir"]),
+    ("text.updateStaggers", &["dir"]),
     ("keys.rpfCameraImport", &["path"]),
     ("essential.importTemplate", &["path"]),
     ("view.importGuides", &["path"]),
@@ -145,6 +150,8 @@ const WRITES: &[(&str, &[&str])] = &[
     ("comp.saveFrameAsPsd", &["path"]),
     ("comp.saveFrameAsExr", &["path"]),
     ("anim.savePreset", &["path"]),
+    // Writes `<dir>/<name>.ecpreset`.
+    ("text.saveStaggerPreset", &["dir"]),
     ("view.exportGuides", &["path"]),
     ("render.saveCurrentPreview", &["path"]),
     ("render.preRender", &["output"]),

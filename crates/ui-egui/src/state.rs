@@ -630,6 +630,40 @@ impl Default for EffectsView {
     }
 }
 
+/// Text Stagger panel settings.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TextStaggerState {
+    /// The animator (uid) the panel shows; the layer's first Stagger when unset or gone.
+    pub animator: Option<u64>,
+    /// Seconds from the first Progress key to the last for a new Stagger; `None`: the default
+    /// Stagger's.
+    pub duration: Option<f64>,
+    /// The preset Apply applies (its name).
+    pub preset: Option<String>,
+    /// The name Save Preset saves under; empty: the preset the Stagger follows, else its name.
+    pub preset_name: String,
+    /// What the panel read from the Presets folder and the project, refreshed now and then.
+    #[serde(skip)]
+    pub cache: Option<TextStaggerCache>,
+}
+
+/// The Text Stagger panel's view of the Presets folder and the project.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TextStaggerCache {
+    /// When it was read (`egui` input time, seconds).
+    pub at: f64,
+    /// `text.staggerPresets` (name, path, revision, duration); empty without a Presets folder.
+    pub presets: Vec<serde_json::Value>,
+    /// The Staggers in the project whose preset changed (`text.updateStaggers` dry run).
+    pub out_of_date: usize,
+    /// Presets Staggers follow that the Presets folder does not have.
+    pub missing: Vec<String>,
+    /// The default Stagger's Progress length (seconds) and whether it is the built-in one.
+    pub default_duration: f64,
+    pub builtin_default: bool,
+}
+
 /// Wiggler, Smoother and Motion Sketch panel settings.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -845,6 +879,9 @@ pub struct UiState {
     /// Wiggler / Smoother / Motion Sketch settings.
     #[serde(default)]
     pub anim_tools: AnimToolsState,
+    /// Text Stagger panel settings.
+    #[serde(default)]
+    pub text_stagger: TextStaggerState,
     /// Composition Mini-Flowchart popup position (open when set).
     #[serde(default)]
     pub mini_flowchart: Option<[f32; 2]>,
@@ -913,6 +950,7 @@ impl Default for UiState {
             layer_zoom: None,
             layer_pan: [0.0, 0.0],
             anim_tools: AnimToolsState::default(),
+            text_stagger: TextStaggerState::default(),
             mini_flowchart: None,
             mini_flow: Default::default(),
             flowchart: Default::default(),

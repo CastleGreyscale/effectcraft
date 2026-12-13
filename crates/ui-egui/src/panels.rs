@@ -55,6 +55,7 @@ pub mod shortcut_editor;
 pub mod templates;
 pub mod text_panels;
 pub mod text_range_handles;
+pub mod text_stagger;
 pub mod timeline;
 pub mod tracker;
 pub mod unprecompose;
@@ -301,6 +302,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rec
         PanelKind::ContentAwareFill => content_fill_panel::show(app, ui, rect),
         PanelKind::CreateNullsFromPaths => path_vr_panels::create_nulls(app, ui, rect),
         PanelKind::VrCompEditor => path_vr_panels::vr_editor(app, ui, rect),
+        PanelKind::TextStagger => text_stagger::show(app, ui, rect),
     }
 }
 

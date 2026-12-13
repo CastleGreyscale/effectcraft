@@ -1529,6 +1529,84 @@ fn text_expression_selector_values() {
     assert_eq!(v, Value::Vec3([100.0; 3]));
 }
 
+/// A Text Stagger (`effectcraft_project::text_stagger`): the generated Expression Selector reads
+/// its Slider Control's Progress once per unit, each unit `delayFrames` later than the one before.
+/// The selection is 1 at Progress 0 and 0 at rest, and below 0 past rest (overshoot or bounce).
+#[test]
+fn text_stagger_plays_progress_per_unit_with_overshoot_and_bounce() {
+    use effectcraft_project::text_stagger::{self, StaggerOrder, StaggerSettings};
+    let mut p = Project::default();
+    let comp = Comp::new(400, 200, FrameRate::FPS_30, Tick::from_seconds_f64(4.0));
+    let cid = p.add_item("Main", Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
+    let mut l = build::layer(&mut p, &comp, "T", LayerSource::Text, (400, 200), None);
+    l.props.prop_mut("text/sourceText").unwrap().value = Value::Text(Box::new(TextDoc { text: "ABCD".into(), size: 40.0, ..Default::default() }));
+    let mut next = p.next_id;
+    let mut ids = Ids(&mut next);
+    let spec = effectcraft_effects::lookup("ec.control.slider").unwrap();
+    let mut fx = effectcraft_effects::instantiate(spec, &mut ids, "Stagger 1 Progress", [400.0, 200.0]);
+    let mut first = Keyframe::new(Tick::ZERO, Value::Scalar(0.0)).eased();
+    first.in_interp = effectcraft_keyframe::Interp::Linear;
+    fx.get_mut("slider").unwrap().keys = vec![first, Keyframe::new(secs(1.0), Value::Scalar(100.0))];
+    l.props.sub_mut("effects").unwrap().children.push(fx.into());
+    let props = build::text_anim_props(&mut ids, "position", false);
+    let anim = text_stagger::animator(&mut ids, "Stagger 1", &StaggerSettings::default(), 0, props);
+    l.props.group_mut("text/animators").unwrap().children.push(anim.into());
+    p.next_id = next;
+    let lid = l.id;
+    p.comp_mut(cid).unwrap().layers.push(l);
+    let sel_at = |p: &Project, t: f64| {
+        let c = p.comp(cid).unwrap();
+        let l = c.layer(lid).unwrap();
+        let ctx = EvalCtx {
+            project: p,
+            comp_id: cid,
+            comp: c,
+            time: secs(t),
+            expr: Some(&Expressions),
+            footage: None,
+            property_overrides: &[],
+            media_overrides: &[],
+            reads: None,
+        };
+        let doc = effectcraft_render::text::source_text(&ctx, l).unwrap();
+        let lay = effectcraft_text::layout_doc(&doc);
+        let anim = l.props.group("text/animators/#1").unwrap();
+        effectcraft_render::text::animator_selection(&ctx, l, anim, &lay).into_iter().map(|v| v[0]).collect::<Vec<_>>()
+    };
+    let set = |p: &mut Project, s: &StaggerSettings| {
+        let l = p.comp_mut(cid).unwrap().layer_mut(lid).unwrap();
+        l.props.prop_mut("text/animators/#1/selectors/#1/amount").unwrap().expr = Some(Expression { text: text_stagger::generate(s), enabled: true });
+    };
+    // Before the first key every unit holds the start state; once the last unit's delay has
+    // passed, every unit is at rest.
+    assert!(sel_at(&p, 0.0).iter().all(|k| close(*k, 1.0)), "{:?}", sel_at(&p, 0.0));
+    assert!(sel_at(&p, 2.0).iter().all(|k| close(*k, 0.0)), "{:?}", sel_at(&p, 2.0));
+    // Mid-way, each unit is further along (less selected) than the one after it.
+    let mid = sel_at(&p, 0.5);
+    assert!(mid.windows(2).all(|w| w[0] < w[1]), "{mid:?}");
+    // Reverse: the last unit leads.
+    set(&mut p, &StaggerSettings { order: StaggerOrder::Reverse, ..Default::default() });
+    let mid = sel_at(&p, 0.5);
+    assert!(mid.windows(2).all(|w| w[0] > w[1]), "{mid:?}");
+    // Bounce: after the last key the first unit swings past rest, and less on a later swing.
+    set(&mut p, &StaggerSettings { bounce: true, ..Default::default() });
+    let swing = |t: f64| sel_at(&p, t)[0];
+    assert!(swing(1.125) < 0.0, "{}", swing(1.125));
+    assert!(swing(1.625).abs() < swing(1.125).abs(), "{} {}", swing(1.625), swing(1.125));
+    // Animate Out: every unit starts at rest and ends at the animator's values, the first unit
+    // leading.
+    set(&mut p, &StaggerSettings { animate_out: true, ..Default::default() });
+    assert!(sel_at(&p, 0.0).iter().all(|k| close(*k, 0.0)), "{:?}", sel_at(&p, 0.0));
+    assert!(sel_at(&p, 2.0).iter().all(|k| close(*k, 1.0)), "{:?}", sel_at(&p, 2.0));
+    let mid = sel_at(&p, 0.5);
+    assert!(mid.windows(2).all(|w| w[0] > w[1]), "{mid:?}");
+    // Progress keyed past 100 holds every unit past rest.
+    set(&mut p, &StaggerSettings::default());
+    let l = p.comp_mut(cid).unwrap().layer_mut(lid).unwrap();
+    l.props.prop_mut("effects/#1/slider").unwrap().keys[1].value = Value::Scalar(110.0);
+    assert!(sel_at(&p, 2.0).iter().all(|k| *k < 0.0), "{:?}", sel_at(&p, 2.0));
+}
+
 /// `sampleImage` reads the layer's rendered pixels (layer space, straight colour) after masks
 /// and effects, or the bare source with `postEffect = false`; the radius averages a box.
 #[test]

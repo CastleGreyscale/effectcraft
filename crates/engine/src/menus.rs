@@ -1130,6 +1130,7 @@ Animation
     Range | text.addSelector {"kind":"range"}
     Wiggly | text.addSelector {"kind":"wiggly"}
     Expression | text.addSelector {"kind":"expression"}
+  Add Stagger Animation | layer.addTextStagger
   Remove All Text Animators | text.removeAllAnimators
   ---
   Add Expression | prop.setExpression
@@ -1299,6 +1300,7 @@ Window
   @dynamic:openViewers
   ---
   Create Nulls From Paths | window.panel {"panel":"createNullsFromPaths"}
+  Text Stagger | window.panel {"panel":"textStagger"}
   VR Comp Editor | window.panel {"panel":"vrCompEditor"}
   @dynamic:scriptPanels
 Help

@@ -74,6 +74,8 @@ mod tail;
 mod text;
 mod text_edit;
 mod text_presets;
+mod text_stagger;
+mod text_stagger_presets;
 mod three_d;
 mod thumbnails;
 mod timeline;

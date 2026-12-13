@@ -58,6 +58,9 @@ pub struct Hooks {
     pub audio_device: Option<audio::AudioDeviceFactory>,
     /// Lists audio output devices (Settings ▸ Audio).
     pub audio_devices: Option<Box<dyn Fn() -> Vec<String>>>,
+    /// The Presets folder the Text Stagger panel reads and saves Stagger presets in; without it,
+    /// `effects_presets::presets_dir` (tests point it at a temporary folder).
+    pub presets_dir: Option<Box<dyn Fn() -> Option<String>>>,
     /// Picks a folder (Settings paths).
     pub pick_folder: Option<Box<dyn Fn() -> Option<String>>>,
     /// Save dialog for other file kinds: (default name or path, extension; empty: no filter). A

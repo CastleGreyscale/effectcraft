@@ -193,6 +193,10 @@ fn apply_preset(s: &mut Session, p: &Value) -> Result<Value> {
     if doc.get(PRESET_TAG).is_none() {
         return Err(bad("anim.applyPreset", "not an EffectCraft animation preset"));
     }
+    // A Stagger preset makes a Stagger that follows it.
+    if doc.get("stagger").is_some() {
+        return super::text_stagger_presets::apply_doc(s, p, &doc, "anim.applyPreset");
+    }
     let animators = preset_animators(&doc)?;
     let (cid, ids) = layers_p(s, p)?;
     if ids.is_empty() {

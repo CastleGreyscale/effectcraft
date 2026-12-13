@@ -91,6 +91,9 @@ pub struct Prefs {
     /// Composition Settings presets the user saved, in the order saved.
     #[serde(deserialize_with = "lenient_comp_presets")]
     pub comp_presets: Vec<CompPreset>,
+    /// Text Stagger ▸ Set as Default: the look a new Stagger gets (a Stagger preset's `stagger`
+    /// block), or `None` for the built-in one.
+    pub text_stagger_default: Option<serde_json::Value>,
     /// Top-level keys this version doesn't know (kept for newer versions).
     #[serde(flatten)]
     pub extra: Extra,
@@ -129,6 +132,7 @@ impl Default for Prefs {
             preview: crate::preview::PreviewSettings::default(),
             custom_rgb: crate::viewer::CustomRgb::default(),
             comp_presets: vec![],
+            text_stagger_default: None,
             extra: Extra::new(),
         }
     }

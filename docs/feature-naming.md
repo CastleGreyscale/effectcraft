@@ -117,3 +117,16 @@ The entry reads Final Cut Pro XML, FCPXML, OpenTimelineIO, EDL, AAF and OMF file
 so it is named by what it imports (2026-12-06). The import error for a `.prproj` file still names
 Premiere Pro as a factual compatibility message. File ▸ Export ▸ Adobe Premiere Pro Project… is
 unchanged here.
+
+## Text Stagger
+
+**Add Stagger Animation** (Animation ▸ Animate Text, `layer.addTextStagger`) and the Text Stagger
+panel use "stagger" in its ordinary animation sense: a delay spread across items, so each starts a
+little after the one before it. Three unrelated products use the word this way for their own
+feature: GSAP (`stagger` on tweens), Anime.js (`stagger()`) and Motion (`stagger()`), each with a
+start-from option (first, last, center).
+
+Check of 2026-12-09: a web search found no registration of "Stagger" for animation software, but
+two companies use it as a product name (stagger.dev, an animation generator, and a marketing
+design SaaS). The USPTO, EUIPO and WIPO register searches are not done yet; the pull request that
+ships the label runs them and updates this section.

@@ -70,6 +70,8 @@ pub mod shape_tool;
 mod styles;
 mod text_anim;
 pub mod text_edit;
+mod text_stagger;
+mod text_stagger_presets;
 mod three_d;
 pub mod time;
 mod timeline;
@@ -187,6 +189,8 @@ pub fn command_specs() -> &'static [CommandSpec] {
         v.extend(model3d::specs());
         v.extend(rig3d::specs());
         v.extend(text_anim::specs());
+        v.extend(text_stagger::specs());
+        v.extend(text_stagger_presets::specs());
         v.extend(text_edit::specs());
         v.extend(layer_time::specs());
         v.extend(prop::specs());

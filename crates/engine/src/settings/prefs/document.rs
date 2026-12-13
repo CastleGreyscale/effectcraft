@@ -249,8 +249,8 @@ impl Prefs {
         Ok(())
     }
 
-    /// Reset one page (`general`, `labels`, `autoSave`…) or everything (`None`). Open Recent and
-    /// the saved composition presets are kept.
+    /// Reset one page (`general`, `labels`, `autoSave`…) or everything (`None`). Open Recent, the
+    /// saved composition presets and the default Stagger are kept.
     pub fn reset(&mut self, page: Option<&str>) -> Result<(), String> {
         let d = Prefs::default();
         let Some(page) = page else {
@@ -263,6 +263,7 @@ impl Prefs {
                 effects_favorites: std::mem::take(&mut self.effects_favorites),
                 preview: std::mem::take(&mut self.preview),
                 comp_presets: std::mem::take(&mut self.comp_presets),
+                text_stagger_default: self.text_stagger_default.take(),
                 ..d
             };
             return Ok(());

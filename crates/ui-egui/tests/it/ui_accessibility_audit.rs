@@ -4,8 +4,8 @@
 //! what it is, and the state that role needs (checked, selected, a value).
 //!
 //! * The panels that had their pass (`FIXED`: Effects & Presets, Settings, Render Queue with its
-//!   Templates dialog, Project, Info, Flowchart, Script Console and the 3D Camera Tracker block
-//!   of Effect Controls) must have **zero** findings.
+//!   Templates dialog, Project, Info, Flowchart, Script Console, Text Stagger and the 3D Camera
+//!   Tracker block of Effect Controls) must have **zero** findings.
 //! * Every other panel is counted and printed (run with `--nocapture`), and checked against
 //!   [`BASELINE`], a ratchet that can only shrink: fixing a panel lowers its number, and a number
 //!   must never go up. A count that falls does not fail the test; lower the entry when a panel improves.
@@ -31,12 +31,12 @@ use egui_kittest::kittest::NodeT;
 use serde_json::json;
 
 /// Groups that must be clean. A group is the first part of a scenario name (before the `:`).
-const FIXED: &[&str] = &["EffectsPresets", "Settings", "RenderQueue", "Project", "Info", "Flowchart", "ScriptConsole", "CameraTracker"];
+const FIXED: &[&str] = &["EffectsPresets", "Settings", "RenderQueue", "Project", "Info", "Flowchart", "ScriptConsole", "CameraTracker", "TextStagger"];
 
 /// Panels audited in a scenario of their own (a fresh window, the panel maximized, so it has its
 /// full size; in the shared loop below each panel opened squeezes the next one). The loop still
 /// opens them, so the layout the other panels are measured in does not change.
-const DEDICATED: &[PanelKind] = &[PanelKind::Info, PanelKind::Flowchart, PanelKind::ScriptConsole];
+const DEDICATED: &[PanelKind] = &[PanelKind::Info, PanelKind::Flowchart, PanelKind::ScriptConsole, PanelKind::TextStagger];
 
 /// (scenario, findings, of them unnamed controls) per not-yet-fixed scenario, as measured in the
 /// shared docking layout (Effect Controls with one Gaussian Blur on the layer, every other panel
@@ -91,6 +91,8 @@ const MIN_CONTROLS: &[(&str, usize)] = &[
     ("ScriptConsole:default", 4),
     ("ScriptConsole:log", 4),
     ("CameraTracker:editor", 3),
+    ("TextStagger:stagger", 24),
+    ("TextStagger:outOfDate", 26),
 ];
 
 /// The roles that are controls: anything with one of these (or with a click or focus action) is
@@ -418,6 +420,41 @@ fn collect() -> Report {
     }
     h.run_steps(4);
     r.add("ScriptConsole:log", audit(&h, "ScriptConsole:log", rect, None));
+
+    // Text Stagger, with its Presets folder in a temporary folder: a text layer without a Stagger,
+    // then one with a Stagger that bounces in Random order and starts Position, Fill Color and
+    // Tracking (with its Tracking Type, not shown), then another layer's Stagger that follows a
+    // preset that has changed since.
+    let presets = tempfile::tempdir().expect("a temporary folder");
+    let dir = presets.path().to_string_lossy().to_string();
+    let mut h = alone(PanelKind::TextStagger);
+    let hook_dir = dir.clone();
+    h.state_mut().hooks.presets_dir = Some(Box::new(move || Some(hook_dir.clone())));
+    let text = h.state_mut().session.execute("layer.newText", json!({"text": "Stagger", "size": 40})).unwrap()["layer"].as_u64().unwrap();
+    h.run_steps(4);
+    let rect = panel_rect(&h, PanelKind::TextStagger).expect("Text Stagger is drawn");
+    r.add("TextStagger:empty", audit(&h, "TextStagger:empty", rect, None));
+    {
+        let s = &mut h.state_mut().session;
+        let look = json!({"layer": text, "start": {"position": [0, 40], "fillColor": [1, 0.5, 0, 1], "tracking": 20}, "order": "random", "bounce": true});
+        s.execute("layer.addTextStagger", look).unwrap();
+        s.execute("text.saveStaggerPreset", json!({"layer": text, "dir": dir, "name": "Look"})).unwrap();
+    }
+    h.state_mut().ui.text_stagger.cache = None;
+    h.run_steps(4);
+    r.add("TextStagger:stagger", audit(&h, "TextStagger:stagger", rect, None));
+    {
+        let s = &mut h.state_mut().session;
+        let other = s.execute("layer.newText", json!({"text": "Other", "size": 40})).unwrap()["layer"].as_u64().unwrap();
+        let path = presets.path().join("Look.ecpreset").to_string_lossy().to_string();
+        s.execute("layer.applyStaggerPreset", json!({"path": path, "layers": [other]})).unwrap();
+        s.execute("layer.setTextStagger", json!({"layer": text, "delayFrames": 5})).unwrap();
+        s.execute("text.saveStaggerPreset", json!({"layer": text, "dir": dir, "name": "Look"})).unwrap();
+        s.execute("layer.select", json!({"layers": [other]})).unwrap();
+    }
+    h.state_mut().ui.text_stagger.cache = None;
+    h.run_steps(4);
+    r.add("TextStagger:outOfDate", audit(&h, "TextStagger:outOfDate", rect, None));
 
     // 3D Camera Tracker block of Effect Controls (a separate scenario: the block, not the panel).
     let mut h = harness();
